@@ -1,2 +1,2 @@
-# traq-rescue
-One-page tool to export old Safari Traq data. Temporary.
+# Traq
+Support and privacy pages for the Traq iPhone app.
