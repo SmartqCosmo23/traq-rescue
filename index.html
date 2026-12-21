@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Traq data rescue</title>
+<style>
+body{margin:0;background:#141916;color:#e8efe9;font:17px/1.45 -apple-system,system-ui,sans-serif;padding:28px 22px}
+h1{font-size:26px;margin:0 0 6px}
+p{color:#b7c4ba;margin:8px 0 16px}
+.card{background:#1d2420;border-radius:14px;padding:16px 18px;margin:16px 0}
+.row{display:flex;justify-content:space-between;padding:4px 0}
+button{width:100%;font:600 18px -apple-system,system-ui,sans-serif;border:0;border-radius:12px;padding:16px;margin-top:10px;background:#a9c7a0;color:#141916}
+button.alt{background:#2a332d;color:#e8efe9}
+.msg{margin-top:14px;color:#e8a27a}
+</style>
+</head>
+<body>
+<h1>Traq data rescue</h1>
+<p>This page reads what you logged in the old Safari version of Traq on this phone and saves it as a backup file. Nothing is uploaded anywhere: the file is made on your phone.</p>
+<div class="card" id="sum">Checking this browser…</div>
+<div id="btns" hidden>
+  <button id="share">Save backup file</button>
+  <button id="dl" class="alt">Download instead</button>
+</div>
+<div class="msg" id="msg"></div>
+<p style="margin-top:22px">Then open Traq, tap your avatar (You) → Data → Restore, and pick the file named <b>traq-backup-rescue</b>.</p>
+<script>
+(function(){
+  var sum=document.getElementById('sum'),msg=document.getElementById('msg');
+  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function js(k){var v=get(k);if(!v)return null;try{return JSON.parse(v)}catch(e){return null}}
+  var S=js('liftlog.v1');
+  if(!S||!Array.isArray(S.sessions)||!Array.isArray(S.exercises)){
+    sum.innerHTML='<b>No Traq data was found in this browser.</b><br>Make sure you opened this page in <b>Safari</b> (the same browser you used Traq in), not inside another app. If you used Traq on a different phone or computer, open this page there.';
+    return;
+  }
+  var ph=js('liftlog.photo'),pp=(js('liftlog.v6ph')||{}).pp||null;
+  var sessions=S.sessions.filter(function(s){return s&&!s.demo&&s.id!==S.activeId});
+  var out={app:'liftlog',v:3,sv:S.sv||0,exportedAt:new Date().toISOString(),unit:S.unit,name:S.name||'',
+    exercises:S.exercises,goals:S.goals,me:S.me,plan:S.plan,weights:S.weights,checkins:S.checkins,steps:S.steps,
+    stepGoal:S.stepGoal,foods:S.foods,food:S.food,favs:S.favs,prefs:S.prefs,theme:S.theme||'',routines:S.routines||[],
+    sessions:sessions,photos:{ph:ph,pp:pp}};
+  function n(o){return o&&typeof o==='object'?Object.keys(o).length:0}
+  var days=Object.keys(S.food||{}).filter(function(d){var v=S.food[d];return v&&(Array.isArray(v)?v.length:n(v))}).sort();
+  var dates=sessions.map(function(s){return s.date||s.start||''}).filter(Boolean).sort();
+  sum.innerHTML='<b>Found your Traq data.</b>'+
+    '<div class="row"><span>Workouts</span><b>'+sessions.length+'</b></div>'+
+    '<div class="row"><span>Days with food logged</span><b>'+days.length+'</b></div>'+
+    '<div class="row"><span>Body-weight entries</span><b>'+n(S.weights)+'</b></div>'+
+    '<div class="row"><span>Days with steps</span><b>'+n(S.steps)+'</b></div>'+
+    (days.length?'<div class="row"><span>Last food day</span><b>'+days[days.length-1]+'</b></div>':'');
+  document.getElementById('btns').hidden=false;
+  var text=JSON.stringify(out),name='traq-backup-rescue-'+new Date().toISOString().slice(0,10)+'.json';
+  function dl(){var b=new Blob([text],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(u)},1500);msg.textContent='If Safari asks, tap Download. The file goes to Files → Downloads.'}
+  document.getElementById('dl').onclick=dl;
+  document.getElementById('share').onclick=function(){
+    try{var f=new File([text],name,{type:'application/json'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(function(){msg.textContent='Saved. Now restore it in Traq.'}).catch(function(e){if(e&&e.name!=='AbortError')dl()});return}
+    }catch(e){}
+    dl();
+  };
+})();
+</script>
+</body>
+</html>
